@@ -178,19 +178,19 @@ Ugraded three.js version from r128 to 182
 **Update0.65** - *Commited by Blazingice on 16 Oct 2026*
 Added map.
 
-Update 0.66 - *COmmited by Blazingice on 16 oct 2026*
+**Update 0.66** - *COmmited by Blazingice on 16 oct 2026*
  Fixed bugs and fps issue
 
-Update 0.67 - *Commited by Blazingice on 16 Oct 2026*
+**Update 0.67** - *Commited by Blazingice on 16 Oct 2026*
 removed auto shoot 
 
 
-Update 0.68 - *Commited by Blazingice on 5 Nov 2026*
+**Update 0.68** - *Commited by Blazingice on 5 Nov 2026*
 Fully implemented multiplayer and added ping counter
 
 
-Update 0.69 - *Commited by Blazingice on 24 Nov 2026*
+**Update 0.69** - *Commited by Blazingice on 24 Nov 2026*
 Added soldier.glb, added aura power that boosts dmg and speed by 10%.
 
-
-Warning: This game is serverly unoptimised, please wait while we find the reason the game is veery laggy, for now u will need an rtx 5090 and amd ryzen 9 9850x3d2 with 64gb of ddr5 ram to run at 60fps, hold on
+**Update0.70** - *Commited by Blazingice on 24 Nov 2026*
+Fixed molotov crashing game, added fully customisable graphics settings
