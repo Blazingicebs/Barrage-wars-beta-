@@ -498,6 +498,29 @@
     background: none; cursor: pointer;
   }
   #customizeControlsBtn, #rebindKeysBtn { display: block; width: 100%; margin: 4px 0 10px; }
+
+  /* Advanced graphics panel (opened from Settings -> Graphics) */
+  #gfxPanel {
+    position: absolute; bottom: 86px; left: 50%; transform: translateX(-50%);
+    background: rgba(10,10,15,0.94); border: 2px solid rgba(255,255,255,0.25); border-radius: 12px;
+    padding: 14px 16px; color: #fff; display: none; pointer-events: auto; text-align: center;
+    width: min(390px, calc(100vw - 24px)); max-height: min(82vh, calc(100vh - 100px)); overflow-y: auto; z-index: 31;
+  }
+  #gfxPanel.panelAnim { animation: panelPopIn 0.22s cubic-bezier(0.2, 0.8, 0.3, 1); }
+  #gfxPanel h3 { margin: 12px 0 4px; font-size: 13px; letter-spacing: 1px; color: #ffdd55; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.15); padding-bottom: 3px; }
+  #gfxPanel h3:first-of-type { margin-top: 2px; }
+  #gfxPanel .row { display: flex; justify-content: space-between; align-items: center; margin: 7px 0; font-size: 13px; gap: 10px; }
+  #gfxPanel .row > span:first-child { text-align: left; flex: 1; }
+  #gfxPanel .note { font-size: 11px; color: #9fb2bc; margin: 0 0 6px; text-align: left; line-height: 1.35; }
+  #gfxPanel button {
+    background: linear-gradient(180deg,#8a6a3b,#5a4222); border: 1px solid #d2aa6e; color: #fff;
+    padding: 6px 14px; border-radius: 6px; font-size: 12px; cursor: pointer;
+  }
+  #gfxPanel input[type=range] { width: 130px; }
+  #gfxPanel .val { color: #ffdd55; font-size: 12px; min-width: 52px; text-align: right; }
+  #gfxPanel .presetRow { justify-content: center; margin-top: 14px; }
+  #gfxPanel #gfxReset, #gfxPanel #gfxClose { display: block; width: 100%; margin-top: 8px; background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3); }
+  #gfxAdvancedBtn { display: block; width: 100%; margin: 4px 0 10px; }
   .miniToggleBtn { padding: 4px 16px; border-radius: 14px; }
   .miniToggleBtn.off { background: linear-gradient(180deg,#555,#333); border-color: #777; color: #aaa; }
 
@@ -882,6 +905,7 @@
     <div class="row"><span>Shadows</span><button id="shadowToggleBtn" class="miniToggleBtn">ON</button></div>
     <div class="row"><span>Weather</span><button id="weatherModeBtn" class="miniToggleBtn">AUTO</button></div>
     <div class="row"><span>Show FPS &amp; Ping</span><button id="perfToggleBtn" class="miniToggleBtn">ON</button></div>
+    <button id="gfxAdvancedBtn">⚙ Advanced Graphics…</button>
     <h3 style="margin-top:14px;">CROSSHAIR</h3>
     <div class="row"><span>Shape</span>
       <select id="crosshairShapeSelect" class="miniSelect">
@@ -903,6 +927,15 @@
     <h3 style="margin-top:14px;">DEBUG</h3>
     <button id="cheatUnlockBtn">🛠 Cheats</button>
     <button id="settingsClose">Close</button>
+  </div>
+
+  <div id="gfxPanel">
+    <h3>ADVANCED GRAPHICS</h3>
+    <p class="note">Every change applies instantly and is saved on this device. Picking a different Quality preset resets Resolution, Shadow detail, View distance and Grass distance to that preset's values.</p>
+    <div class="row presetRow"><button id="gfxPresetPerf">⚡ Performance</button><button id="gfxPresetBal">⚖ Balanced</button><button id="gfxPresetQual">✨ Quality</button></div>
+    <div id="gfxList"></div>
+    <button id="gfxReset">Reset everything to default</button>
+    <button id="gfxClose">Back</button>
   </div>
 
   <div id="cheatPinModal">
@@ -1010,7 +1043,7 @@
          file and not a cached older copy, given brightness changes weren't
          showing up across several rounds of adjustment. Safe to delete
          once that's confirmed either way; doesn't affect gameplay. -->
-    <div id="dbgBuildTag" style="position:fixed; bottom:4px; left:4px; z-index:99999; font:11px monospace; color:#0f0; background:rgba(0,0,0,0.6); padding:2px 6px; border-radius:4px; pointer-events:none;">build-check: online-match-v15</div>
+    <div id="dbgBuildTag" style="position:fixed; bottom:4px; left:4px; z-index:99999; font:11px monospace; color:#0f0; background:rgba(0,0,0,0.6); padding:2px 6px; border-radius:4px; pointer-events:none;">build-check: online-match-v17</div>
     <!-- TEMPORARY — character auto-fit diagnostic, shown on screen because
          iPad Safari has no console access without a Mac to pair with.
          Take a screenshot of this once it appears (right after spawning)
@@ -4658,10 +4691,10 @@ THREE.Mesh.prototype.raycast = acceleratedRaycast;
   // Bots that are off screen are skipped by the graphics card entirely (their meshes have a
   // proper bounding sphere now instead of "never cull"), and bots that are far or hidden
   // update their animation less often.
-  const BOT_LOD_FULL_NEAR = 30;                                   // metres
+  let BOT_LOD_FULL_NEAR = 30;                                     // metres (Advanced Graphics changes this)
   const BOT_LOD_ENGAGE_COS = Math.cos(10 * Math.PI / 180);        // "aiming at it" = within 10 degrees of the crosshair
   const BOT_LOD_TRIANGLE_RATIO = 0.06;                            // the low-detail model keeps about 6% of the triangles
-  const CHAR_ANIM_RANGE_SQ = 90 * 90;                             // bots further than this don't animate at all
+  let CHAR_ANIM_RANGE_SQ = 90 * 90;                               // bots further than this don't animate at all (Advanced Graphics changes this)
   let botLodGeos = null;                                          // original geometry -> its simplified copy
   let botLodStatus = 'idle';                                      // 'idle' | 'loading' | 'ready' | 'failed'
   let botLodBoxGeo = null, botLodBoxMat = null;
@@ -5450,7 +5483,7 @@ function makeMeshoptSimplifier() {
     const L = bot.lod;
     if (L.state === state) return;
     L.state = state;
-    const haveLow = L.lodMeshes.length > 0;
+    const haveLow = L.lodMeshes.length > 0 && gfx.botLowDetail;
     const fullOn = state === 'full' || (state === 'lod' && !haveLow);   // no low-detail model (yet / at all): use the full one
     for (const m of L.fullMeshes) m.visible = fullOn;
     for (const m of L.lodMeshes) m.visible = state === 'lod' && haveLow;
@@ -5498,7 +5531,7 @@ function makeMeshoptSimplifier() {
       let state;
       if (engaged || dist < (L.state === 'full' ? BOT_LOD_FULL_NEAR + 3 : BOT_LOD_FULL_NEAR - 2)) state = 'full';   // +/- a few metres so it doesn't flicker at the edge
       else if (botSeenFromCamera(bot)) state = 'lod';
-      else state = bot.alive ? 'box' : 'hidden';
+      else state = !gfx.botBox ? 'lod' : (bot.alive ? 'box' : 'hidden');
       setBotLodState(bot, state);
     }
   }
@@ -6301,7 +6334,7 @@ function makeMeshoptSimplifier() {
   // vanishing. Capped at MAX_CORPSES and oldest-first pruned so a long
   // Zombie Mode session (waves keep spawning fresh zombies forever) can't
   // quietly pile up hundreds of rendered corpses and tank the frame rate.
-  const MAX_CORPSES = 60;
+  let MAX_CORPSES = 60;   // the Advanced Graphics menu changes this
   const corpseList = [];
   function markCorpse(ref) {
     if (!settings.showCorpses) { ref.group.visible = false; return; }
@@ -6315,6 +6348,7 @@ function makeMeshoptSimplifier() {
       ref.group.rotation.x = Math.PI/2;
       ref.group.position.y = Math.max(0, ref.pos.y - 0.15);
     }
+    ref.corpseAt = performance.now() / 1000;                   // for the "body disappears after" setting
     corpseList.push(ref);
     if (corpseList.length > MAX_CORPSES) {
       const old = corpseList.shift();
@@ -6827,11 +6861,11 @@ function makeMeshoptSimplifier() {
     const fogColorBase = gameMode === 'zombie' ? WEATHER_FOGCOLOR_BASE.zombie : WEATHER_FOGCOLOR_BASE.ffa;
     const lightBase = gameMode === 'zombie' ? WEATHER_LIGHT_BASE.zombie : WEATHER_LIGHT_BASE.ffa;
     const stormAmt = weatherType === 'clear' ? 0 : weatherIntensity;
-    const distMult = RENDER_DIST_FOG_MULT[settings.renderDistLevel];
+    const distMult = gfxFogMult();
     const fogPull = weatherType === 'snow' ? 0.55 : 0.42;
 
     if (scene.fog) {
-      if (settings.renderDistLevel === 3) {
+      if (settings.renderDistLevel === 3 && gfx.viewDist == null) {
         // Extreme: no distance fog, storms included — the whole map stays
         // visible. (Rain/snow particles and the sky/light storm blend below
         // still play out normally, just without fog hiding the far edges.)
@@ -8646,6 +8680,7 @@ function makeMeshoptSimplifier() {
   const tracerCursorRef = { i: 0 }, flashCursorRef = { i: 0 };
 
   function spawnTracer(start, end, colorHex) {
+    if (!gfx.tracers) return;
     const dist = start.distanceTo(end);
     if (dist < 0.05) return;
     const slot = takeFxSlot(tracerPool, tracerCursorRef);
@@ -8658,6 +8693,7 @@ function makeMeshoptSimplifier() {
     slot.life = 0.09; slot.maxLife = 0.09;
   }
   function spawnMuzzleFlash(pos, colorHex) {
+    if (!gfx.muzzleFlash) return;
     const slot = takeFxSlot(flashPool, flashCursorRef);
     slot.mesh.position.copy(pos);
     slot.mesh.scale.set(1, 1, 1);
@@ -9448,6 +9484,7 @@ function makeMeshoptSimplifier() {
   const damageNumbersWrap = document.getElementById('damageNumbersWrap');
   const _dmgNumProjVec = new THREE.Vector3();
   function spawnDamageNumber(worldPos, amount, isHead) {
+    if (!gfx.damageNumbers) return;
     if (!damageNumbersWrap) return;
     _dmgNumProjVec.copy(worldPos).project(camera);
     if (_dmgNumProjVec.z > 1) return; // point is behind the camera
@@ -10761,6 +10798,7 @@ function makeMeshoptSimplifier() {
   function toggleSettings() {
     if (invOpen) toggleInventory();
     if (creditsOpen) toggleCredits();
+    if (gfxOpen) { gfxOpen = false; gfxPanel.style.display = 'none'; }   // the Advanced Graphics panel is part of settings
     settingsOpen = !settingsOpen;
     settingsPanel.style.display = settingsOpen ? 'block' : 'none';
     if (settingsOpen) playPanelOpenAnim(settingsPanel);
@@ -10977,18 +11015,25 @@ function makeMeshoptSimplifier() {
     // it there — the trunk mesh stays visible and remains a chop-raycast
     // target either way, so chopping still works exactly the same.
     if (treeLeafMesh) treeLeafMesh.visible = !extreme;
+    try { applyGfxOverrides(); } catch (err) { console.warn('[gfx] could not apply custom graphics:', err); }   // custom choices stay on top of the preset
   }
   const renderDistSlider = document.getElementById('renderDistSlider');
   renderDistSlider.addEventListener('input', () => {
     const level = parseInt(renderDistSlider.value, 10);
     document.getElementById('renderDistVal').textContent = RENDER_DIST_LABELS[level];
+    gfxClearPresetOverrides();   // choosing a preset resets resolution, shadow detail, view distance and grass distance to that preset
+    gfx.base = level;
     applyRenderDistance(level);
+    gfxSave();
+    gfxRefreshUI();
   });
   const corpseToggleBtn = document.getElementById('corpseToggleBtn');
   bindTap(corpseToggleBtn, () => {
     settings.showCorpses = !settings.showCorpses;
     corpseToggleBtn.textContent = settings.showCorpses ? 'ON' : 'OFF';
     corpseToggleBtn.classList.toggle('off', !settings.showCorpses);
+    for (const c of corpseList) if (c.group) c.group.visible = settings.showCorpses;   // also hide / show the ones already lying around
+    gfxNoteBasics();
   });
   const shadowToggleBtn = document.getElementById('shadowToggleBtn');
   bindTap(shadowToggleBtn, () => {
@@ -10998,7 +11043,255 @@ function makeMeshoptSimplifier() {
     // once shadowMap.enabled flips, otherwise stale shadows can linger.
     scene.traverse(o => { if (o.isMesh && o.material) o.material.needsUpdate = true; });    shadowToggleBtn.textContent = settings.shadows ? 'ON' : 'OFF';
     shadowToggleBtn.classList.toggle('off', !settings.shadows);
+    gfxNoteBasics();
   });
+  // ---------- Advanced graphics ----------
+  // A second, detailed graphics menu (Settings -> Graphics -> Advanced Graphics). Each control changes one thing,
+  // applies instantly, and is remembered on this device. The old "Render Distance" slider still works as a base preset
+  // (Low / Medium / High / Extreme); the controls below override parts of it. A value of null means "whatever the preset says".
+  const GFX_STORAGE_KEY = 'owc_gfx_v1';
+  const GFX_DEFAULTS = {
+    base: 2,                      // Render Distance preset: 0 Low, 1 Medium, 2 High, 3 Extreme
+    shadowsOn: true, corpsesOn: true,
+    resolution: null,             // pixel ratio: how many real pixels are drawn per screen point
+    autoRes: false, autoResTarget: 30,
+    shadowArea: 80,               // radius (metres) around you that gets shadows
+    shadowMap: null,              // shadow map size in pixels
+    charShadowDist: 40,           // soldiers further than this (metres) cast no shadow
+    viewDist: null,               // metres; also scales the fog
+    grassDist: null,              // metres; 0 = no grass
+    maxCorpses: 60, corpseLife: 0,   // corpseLife in seconds, 0 = never disappear
+    botFullDist: 30,              // bots closer than this always get the full model
+    botLowDetail: true,           // use the low-detail model for visible bots that are not close
+    botBox: true,                 // draw a black box for bots hidden behind something
+    botAnimDist: 90,              // bots further than this don't animate
+    damageNumbers: true, tracers: true, muzzleFlash: true,
+    fireDetail: 0                 // 0 full, 1 reduced, 2 minimal
+  };
+  const gfx = Object.assign({}, GFX_DEFAULTS);
+  (function gfxLoad() {
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem(GFX_STORAGE_KEY) || '{}') || {}; } catch (e) { saved = {}; }
+    for (const k in GFX_DEFAULTS) {
+      if (!(k in saved)) continue;
+      const v = saved[k];
+      if (GFX_DEFAULTS[k] === null) { if (v === null || (typeof v === 'number' && isFinite(v))) gfx[k] = v; }
+      else if (typeof v === typeof GFX_DEFAULTS[k] && (typeof v !== 'number' || isFinite(v))) gfx[k] = v;
+    }
+  })();
+  function gfxSave() { try { localStorage.setItem(GFX_STORAGE_KEY, JSON.stringify(gfx)); } catch (e) { /* private mode: lasts until reload */ } }
+  const gfxClamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  const GFX_MAX_RATIO = Math.max(1.5, Math.min(window.devicePixelRatio || 1, 3));
+  const GFX_FIRE_FLAMES = [16, 8, 4];
+
+  // The pixel ratio the Render Distance preset would use (same rule as applyRenderDistance).
+  function gfxPresetRatio() { return settings.renderDistLevel === 3 ? window.devicePixelRatio : Math.min(window.devicePixelRatio, isMobileOrTablet ? 1.5 : 2); }
+  function gfxResolutionCap() { return gfx.resolution != null ? gfxClamp(gfx.resolution, 0.5, GFX_MAX_RATIO) : gfxPresetRatio(); }
+  let gfxAutoRatio = null;
+  function gfxSetRatio(r) { if (Math.abs(renderer.getPixelRatio() - r) > 0.001) renderer.setPixelRatio(r); }
+  // Fog scales with the view distance (the High preset is 600 m of camera range with fog multiplier 1.0).
+  function gfxFogMult() { return gfx.viewDist == null ? RENDER_DIST_FOG_MULT[settings.renderDistLevel] : gfxClamp(gfx.viewDist / 600, 0.15, 4); }
+  function gfxApplyViewDistance() {
+    if (gfx.viewDist == null) return;                     // the preset has already set camera.far and the fog
+    camera.far = gfx.viewDist;
+    camera.updateProjectionMatrix();
+    if (scene.fog) {
+      const base = gameMode === 'zombie' ? FOG_BASE.zombie : FOG_BASE.ffa;
+      const m = gfxFogMult();
+      scene.fog.near = base.near * m; scene.fog.far = base.far * m;
+    }
+  }
+  function gfxTrimCorpses() {
+    while (corpseList.length > MAX_CORPSES) { const old = corpseList.shift(); if (old && old.group) old.group.visible = false; }
+  }
+
+  // Pushes every saved choice onto the live game. Safe to call as often as you like; also runs at the end of
+  // applyRenderDistance so a preset change never wipes the custom choices.
+  function applyGfxOverrides() {
+    // resolution
+    if (gfx.autoRes) gfxSetRatio(Math.min(gfxAutoRatio != null ? gfxAutoRatio : gfxResolutionCap(), gfxResolutionCap()));
+    else { gfxAutoRatio = null; gfxSetRatio(gfxResolutionCap()); }
+    // shadows
+    const h = gfxClamp(gfx.shadowArea, 20, 200), sc = sun.shadow.camera;
+    if (sc.right !== h) { sc.left = -h; sc.right = h; sc.top = h; sc.bottom = -h; sc.updateProjectionMatrix(); }
+    if (gfx.shadowMap && sun.shadow.mapSize.width !== gfx.shadowMap) {
+      sun.shadow.mapSize.set(gfx.shadowMap, gfx.shadowMap);
+      if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }     // the new size takes effect on a fresh shadow map
+    }
+    CHAR_SHADOW_RANGE_SQ = gfx.charShadowDist * gfx.charShadowDist;
+    // view distance, grass
+    gfxApplyViewDistance();
+    if (gfx.grassDist != null) GRASS_VISIBLE_DIST = gfx.grassDist;
+    // dead bodies
+    MAX_CORPSES = gfx.maxCorpses;
+    gfxTrimCorpses();
+    // bots (the next check re-decides every bot straight away)
+    BOT_LOD_FULL_NEAR = gfx.botFullDist;
+    CHAR_ANIM_RANGE_SQ = gfx.botAnimDist * gfx.botAnimDist;
+    for (const bot of bots) { if (bot.lod) { bot.lod.nextEval = 0; bot.lod.state = ''; } }
+  }
+  function gfxClearPresetOverrides() { gfx.resolution = null; gfx.shadowMap = null; gfx.viewDist = null; gfx.grassDist = null; }
+  function gfxNoteBasics() { gfx.shadowsOn = settings.shadows; gfx.corpsesOn = settings.showCorpses; gfxSave(); }
+
+  // Auto resolution: every 2 s, if the frame rate is under the target, draw fewer pixels; if there is plenty of room, give
+  // some back (never above the Resolution scale slider).
+  let gfxAutoAcc = 0, gfxAutoFrames = 0;
+  function gfxAutoResTick(rawDt) {
+    if (!gfx.autoRes || !matchStarted) { gfxAutoAcc = 0; gfxAutoFrames = 0; return; }
+    gfxAutoAcc += Math.min(rawDt, 0.25); gfxAutoFrames++;
+    if (gfxAutoAcc < 2) return;
+    const fps = gfxAutoFrames / gfxAutoAcc;
+    gfxAutoAcc = 0; gfxAutoFrames = 0;
+    const cap = gfxResolutionCap();
+    let r = renderer.getPixelRatio();
+    if (fps < gfx.autoResTarget - 2) r = Math.max(0.5, r - 0.1);
+    else if (fps > gfx.autoResTarget + 15 && r < cap) r = Math.min(cap, r + 0.05);
+    r = Math.min(r, cap);
+    gfxAutoRatio = r;
+    gfxSetRatio(r);
+  }
+  let gfxCorpseTimer = 0, gfxFirstDone = false;
+  function gfxFirstApply() {
+    // restore what was saved: the base preset, the shadow / dead body switches, then every custom value
+    if (gfx.base !== settings.renderDistLevel && gfx.base >= 0 && gfx.base <= 3) {
+      renderDistSlider.value = String(gfx.base);
+      document.getElementById('renderDistVal').textContent = RENDER_DIST_LABELS[gfx.base];
+      applyRenderDistance(gfx.base);
+    }
+    if (!gfx.shadowsOn && settings.shadows) shadowToggleBtn.click();
+    if (!gfx.corpsesOn && settings.showCorpses) corpseToggleBtn.click();
+    applyGfxOverrides();
+    gfxRefreshUI();
+  }
+  function gfxTick(rawDt) {
+    if (!gfxFirstDone) { gfxFirstDone = true; gfxFirstApply(); }
+    gfxAutoResTick(rawDt);
+    gfxCorpseTimer += rawDt;
+    if (gfxCorpseTimer >= 0.5) {
+      gfxCorpseTimer = 0;
+      if (gfx.corpseLife > 0) {
+        const now = performance.now() / 1000;
+        while (corpseList.length && now - (corpseList[0].corpseAt || now) > gfx.corpseLife) { const old = corpseList.shift(); if (old && old.group) old.group.visible = false; }
+      }
+    }
+  }
+
+  // ----- the menu -----
+  const gfxPanel = document.getElementById('gfxPanel');
+  let gfxOpen = false;
+  const proxyToggle = (btnId, read) => ({ type: 'toggle', proxy: true, get: read, set: (v) => { if (read() !== v) document.getElementById(btnId).click(); } });
+  const GFX_CONTROLS = [
+    { h: 'QUALITY PRESET' },
+    { type: 'range', proxy: true, label: 'Base preset (Render Distance)', min: 0, max: 3, step: 1, get: () => settings.renderDistLevel,
+      set: (v) => { renderDistSlider.value = String(v); renderDistSlider.dispatchEvent(new Event('input')); }, fmt: (v) => RENDER_DIST_LABELS[v] },
+    Object.assign({ label: 'Shadows' }, proxyToggle('shadowToggleBtn', () => settings.shadows)),
+    Object.assign({ label: 'Show dead bodies' }, proxyToggle('corpseToggleBtn', () => settings.showCorpses)),
+    Object.assign({ label: 'Show FPS & ping' }, proxyToggle('perfToggleBtn', () => settings.showPerf)),
+    { h: 'RESOLUTION' },
+    { type: 'range', label: 'Resolution scale', min: 0.5, max: GFX_MAX_RATIO, step: 0.05, get: () => gfx.resolution != null ? gfxClamp(gfx.resolution, 0.5, GFX_MAX_RATIO) : renderer.getPixelRatio(),
+      set: (v) => { gfx.resolution = v; }, fmt: (v) => v.toFixed(2) + 'x' },
+    { type: 'toggle', label: 'Auto resolution (keeps fps up)', get: () => gfx.autoRes, set: (v) => { gfx.autoRes = v; } },
+    { type: 'range', label: 'Auto target FPS', min: 20, max: 60, step: 5, get: () => gfx.autoResTarget, set: (v) => { gfx.autoResTarget = v; }, fmt: (v) => v + ' fps' },
+    { h: 'SHADOWS' },
+    { type: 'range', label: 'Shadow area (radius)', min: 20, max: 200, step: 10, get: () => gfx.shadowArea, set: (v) => { gfx.shadowArea = v; }, fmt: (v) => v + ' m' },
+    { type: 'select', label: 'Shadow detail', options: [['Very low (512)', 512], ['Low (1024)', 1024], ['Medium (2048)', 2048], ['High (4096)', 4096]].concat((!isMobileOrTablet && renderer.capabilities.maxTextureSize >= 8192) ? [['Ultra (8192)', 8192]] : []),
+      get: () => gfx.shadowMap != null ? gfx.shadowMap : sun.shadow.mapSize.width, set: (v) => { gfx.shadowMap = v; } },
+    { type: 'range', label: 'Soldier shadow distance', min: 0, max: 120, step: 5, get: () => gfx.charShadowDist, set: (v) => { gfx.charShadowDist = v; }, fmt: (v) => v === 0 ? 'Off' : v + ' m' },
+    { h: 'VIEW' },
+    { type: 'range', label: 'View distance', min: 100, max: 1500, step: 50, get: () => gfx.viewDist != null ? gfx.viewDist : Math.min(1500, camera.far), set: (v) => { gfx.viewDist = v; }, fmt: (v) => v + ' m' },
+    { type: 'range', label: 'Grass distance', min: 0, max: 600, step: 20, get: () => gfx.grassDist != null ? gfx.grassDist : Math.min(600, GRASS_VISIBLE_DIST), set: (v) => { gfx.grassDist = v; }, fmt: (v) => v === 0 ? 'Off' : v + ' m' },
+    { h: 'DEAD BODIES' },
+    { type: 'range', label: 'Max bodies kept', min: 0, max: 100, step: 5, get: () => gfx.maxCorpses, set: (v) => { gfx.maxCorpses = v; }, fmt: (v) => String(v) },
+    { type: 'select', label: 'Body disappears after', options: [['Never', 0], ['10 s', 10], ['20 s', 20], ['30 s', 30], ['1 min', 60], ['2 min', 120], ['5 min', 300]], get: () => gfx.corpseLife, set: (v) => { gfx.corpseLife = v; } },
+    { h: 'BOTS' },
+    { type: 'range', label: 'Full-detail distance', min: 10, max: 100, step: 5, get: () => gfx.botFullDist, set: (v) => { gfx.botFullDist = v; }, fmt: (v) => v + ' m' },
+    { type: 'toggle', label: 'Low-detail model when far', get: () => gfx.botLowDetail, set: (v) => { gfx.botLowDetail = v; } },
+    { type: 'toggle', label: 'Black box when out of sight', get: () => gfx.botBox, set: (v) => { gfx.botBox = v; } },
+    { type: 'range', label: 'Animation distance', min: 20, max: 200, step: 10, get: () => gfx.botAnimDist, set: (v) => { gfx.botAnimDist = v; }, fmt: (v) => v + ' m' },
+    { h: 'EFFECTS' },
+    { type: 'toggle', label: 'Damage numbers', get: () => gfx.damageNumbers, set: (v) => { gfx.damageNumbers = v; } },
+    { type: 'toggle', label: 'Bullet tracers', get: () => gfx.tracers, set: (v) => { gfx.tracers = v; } },
+    { type: 'toggle', label: 'Muzzle flashes', get: () => gfx.muzzleFlash, set: (v) => { gfx.muzzleFlash = v; } },
+    { type: 'select', label: 'Fire detail', options: [['Full', 0], ['Reduced', 1], ['Minimal', 2]], get: () => gfx.fireDetail, set: (v) => { gfx.fireDetail = v; } },
+  ];
+  const gfxRows = [];
+  function gfxCommit() { applyGfxOverrides(); gfxSave(); }
+  function gfxBuildUI() {
+    const list = document.getElementById('gfxList');
+    for (const c of GFX_CONTROLS) {
+      if (c.h) { const h = document.createElement('h3'); h.textContent = c.h; list.appendChild(h); continue; }
+      const row = document.createElement('div'); row.className = 'row';
+      const label = document.createElement('span'); label.textContent = c.label; row.appendChild(label);
+      let input, val = null;
+      if (c.type === 'range') {
+        input = document.createElement('input'); input.type = 'range'; input.min = c.min; input.max = c.max; input.step = c.step;
+        val = document.createElement('span'); val.className = 'val';
+        input.addEventListener('input', () => { const v = parseFloat(input.value); c.set(v); val.textContent = c.fmt(v); if (!c.proxy) gfxCommit(); });
+        row.appendChild(input); row.appendChild(val);
+      } else if (c.type === 'toggle') {
+        input = document.createElement('button'); input.className = 'miniToggleBtn';
+        input.addEventListener('click', () => { c.set(!c.get()); if (!c.proxy) gfxCommit(); gfxRefreshUI(); });
+        row.appendChild(input);
+      } else {
+        input = document.createElement('select'); input.className = 'miniSelect';
+        for (const [text, value] of c.options) { const o = document.createElement('option'); o.value = String(value); o.textContent = text; input.appendChild(o); }
+        input.addEventListener('change', () => { c.set(parseFloat(input.value)); gfxCommit(); gfxRefreshUI(); });
+        row.appendChild(input);
+      }
+      list.appendChild(row);
+      gfxRows.push({ c, input, val });
+    }
+  }
+  function gfxRefreshUI() {
+    for (const { c, input, val } of gfxRows) {
+      const v = c.get();
+      if (c.type === 'range') { input.value = String(v); val.textContent = c.fmt(v); }
+      else if (c.type === 'toggle') { input.textContent = v ? 'ON' : 'OFF'; input.classList.toggle('off', !v); }
+      else input.value = String(v);
+    }
+  }
+  function openGfxPanel() {
+    gfxOpen = true;
+    settingsPanel.style.display = 'none';          // settingsOpen stays true, so the game still treats this as "in the settings"
+    gfxPanel.style.display = 'block';
+    gfxRefreshUI();
+    playPanelOpenAnim(gfxPanel);
+  }
+  function closeGfxPanel() {
+    gfxOpen = false;
+    gfxPanel.style.display = 'none';
+    if (settingsOpen) { settingsPanel.style.display = 'block'; playPanelOpenAnim(settingsPanel); }
+  }
+
+  // One-tap starting points. They set every custom value; tweak anything afterwards.
+  const GFX_PRESETS = {
+    perf: { resolution: 0.75, autoRes: false, shadowArea: 40, shadowMap: 1024, charShadowDist: 15, viewDist: 300, grassDist: 60, maxCorpses: 10, corpseLife: 20,
+            botFullDist: 20, botLowDetail: true, botBox: true, botAnimDist: 60, damageNumbers: true, tracers: true, muzzleFlash: true, fireDetail: 2 },
+    bal:  { resolution: 1.0, autoRes: false, shadowArea: 60, shadowMap: 1024, charShadowDist: 30, viewDist: 450, grassDist: 140, maxCorpses: 30, corpseLife: 60,
+            botFullDist: 30, botLowDetail: true, botBox: true, botAnimDist: 90, damageNumbers: true, tracers: true, muzzleFlash: true, fireDetail: 1 },
+    qual: { resolution: Math.min(GFX_MAX_RATIO, 1.5), autoRes: false, shadowArea: 100, shadowMap: 2048, charShadowDist: 60, viewDist: 700, grassDist: 240, maxCorpses: 60, corpseLife: 0,
+            botFullDist: 50, botLowDetail: true, botBox: true, botAnimDist: 120, damageNumbers: true, tracers: true, muzzleFlash: true, fireDetail: 0 },
+  };
+  function gfxApplyPreset(name) { Object.assign(gfx, GFX_PRESETS[name]); gfxCommit(); gfxRefreshUI(); }
+  function gfxResetAll() {
+    Object.assign(gfx, GFX_DEFAULTS);
+    renderDistSlider.value = '2';
+    document.getElementById('renderDistVal').textContent = RENDER_DIST_LABELS[2];
+    applyRenderDistance(2);
+    if (!settings.shadows) shadowToggleBtn.click();
+    if (!settings.showCorpses) corpseToggleBtn.click();
+    gfxCommit();
+    gfxRefreshUI();
+  }
+  gfxBuildUI();
+  document.getElementById('gfxAdvancedBtn').addEventListener('click', openGfxPanel);
+  document.getElementById('gfxClose').addEventListener('click', closeGfxPanel);
+  document.getElementById('gfxPresetPerf').addEventListener('click', () => gfxApplyPreset('perf'));
+  document.getElementById('gfxPresetBal').addEventListener('click', () => gfxApplyPreset('bal'));
+  document.getElementById('gfxPresetQual').addEventListener('click', () => gfxApplyPreset('qual'));
+  document.getElementById('gfxReset').addEventListener('click', gfxResetAll);
+  setInterval(() => { if (gfxOpen) gfxRefreshUI(); }, 1000);   // keeps "Resolution scale" honest while auto resolution is changing it
+
   // ---------- Custom crosshair ----------
   // Rebuilds the crosshair's visual content from settings.crosshair* —
   // called once at load and again any time a control changes. Built from
@@ -12096,31 +12389,41 @@ function makeMeshoptSimplifier() {
     if (!tTeam || !vTeam) return false;
     return tTeam === vTeam;
   }
+  // Additive soft-glow sprite material, used instead of point lights (see spawnExplosionFX / spawnFireZone).
+  function makeFireGlowMaterial(color, opacity) {
+    return new THREE.SpriteMaterial({ map: auraTex(), color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false });
+  }
   function spawnExplosionFX(pos) {
     const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: 0.9 }));
     mesh.position.copy(pos);
     scene.add(mesh);
     explosionFX.push({ mesh, life: 0, maxLife: 0.4, isLight: false });
-    // See the flamethrower fire's point light for why this is the least
-    // certain part of the upgrade (falloff shape changed, not just brightness).
-    const light = new THREE.PointLight(0xffb347, 3.4 * Math.PI, 24, 2);
-    light.position.copy(pos);
-    scene.add(light);
-    explosionFX.push({ mesh: light, life: 0, maxLife: 0.3, isLight: true });
+    // A soft glow instead of a real light. A real light that appears for a moment makes the browser recompile the lighting
+    // of every lit thing in the world (a multi-second freeze on iPad); a glow sprite costs almost nothing.
+    const glow = new THREE.Sprite(makeFireGlowMaterial(0xffb347, 0.9));
+    glow.position.copy(pos);
+    glow.scale.set(18, 18, 1);
+    scene.add(glow);
+    explosionFX.push({ mesh: glow, life: 0, maxLife: 0.3, isGlow: true });
   }
   function updateExplosionFX(dt) {
     for (let i = explosionFX.length - 1; i >= 0; i--) {
       const fx = explosionFX[i];
       fx.life += dt;
       const t = fx.life / fx.maxLife;
-      if (fx.isLight) {
-        fx.mesh.intensity = Math.max(0, 3.4 * (1 - t));
+      if (fx.isGlow) {
+        fx.mesh.material.opacity = Math.max(0, 0.9 * (1 - t));
       } else {
         const s = 1 + t * 9;
         fx.mesh.scale.set(s, s, s);
         fx.mesh.material.opacity = Math.max(0, 0.9 * (1 - t));
       }
-      if (t >= 1) { scene.remove(fx.mesh); explosionFX.splice(i, 1); }
+      if (t >= 1) {
+        scene.remove(fx.mesh);
+        if (fx.mesh.material) fx.mesh.material.dispose();                       // each blast has its own material (and, except for the glow sprite, geometry)
+        if (fx.mesh.geometry && !fx.mesh.isSprite) fx.mesh.geometry.dispose();
+        explosionFX.splice(i, 1);
+      }
     }
   }
   function explodeGrenade(pos, thrower) {
@@ -12240,7 +12543,7 @@ function makeMeshoptSimplifier() {
     // cheat drops 100 at once), since dozens of full fire zones each with
     // their own real-time PointLight would tank framerate fast. A single
     // thrown molotov always gets the full version.
-    const flameCount = lightweight ? 5 : 16;
+    const flameCount = lightweight ? 5 : (GFX_FIRE_FLAMES[gfx.fireDetail] || 16);
     for (let i = 0; i < flameCount; i++) {
       const flame = new THREE.Mesh(
         new THREE.ConeGeometry(0.34 + Math.random()*0.22, 0.95 + Math.random()*0.65, 6),
@@ -12251,17 +12554,23 @@ function makeMeshoptSimplifier() {
       group.add(flame);
       flames.push(flame);
     }
-    let light = null;
+    // The fire's glow is drawn with glow sprites, NOT a real light: adding a light to the scene (and removing it again when the
+    // fire dies) makes the browser recompile the lighting of every lit material in the world, which froze the game for seconds.
+    let glow = null, groundGlow = null;
     if (!lightweight) {
-      // Same pi migration + falloff-shape caveat as the other point lights.
-      light = new THREE.PointLight(0xff7a2a, 4.2 * Math.PI, 22, 2);
-      light.position.set(0, 1.4, 0);
-      group.add(light);
+      groundGlow = new THREE.Mesh(new THREE.CircleGeometry(FIRE_RADIUS * 1.7, 28), new THREE.MeshBasicMaterial({ map: auraTex(), color: 0xff7a2a, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false }));
+      groundGlow.rotation.x = -Math.PI / 2;
+      groundGlow.position.y = 0.05;
+      group.add(groundGlow);
+      glow = new THREE.Sprite(makeFireGlowMaterial(0xff7a2a, 0.5));
+      glow.scale.set(FIRE_RADIUS * 2.4, FIRE_RADIUS * 1.6, 1);
+      glow.position.y = 1.3;
+      group.add(glow);
     }
     const camDist = pos.distanceTo(camera.position);
     playMolotovShatter(camDist);
     if (camDist < 30) addShake(0.2);
-    fireZones.push({ group, scorch, flames, light, life: 0, nextTickAt: FIRE_TICK, noPlayerDamage: !!noPlayerDamage, thrower, cosmetic: !!cosmetic });
+    fireZones.push({ group, scorch, flames, light: null, glow, groundGlow, life: 0, nextTickAt: FIRE_TICK, noPlayerDamage: !!noPlayerDamage, thrower, cosmetic: !!cosmetic });
     if (!cosmetic && mpMatch.active) mpFxHost('fire', pos, thrower);          // online: the others should see a bot's fire too
   }
   function applyFireDamage(fz) {
@@ -12300,7 +12609,9 @@ function makeMeshoptSimplifier() {
       const fz = fireZones[i];
       fz.life += dt;
       const flicker = 0.75 + Math.sin(fz.life*14)*0.15 + Math.random()*0.1;
-      if (fz.light) fz.light.intensity = 4.2 * flicker;
+      const glowFade = Math.min(1, fz.life / 0.15) * Math.min(1, Math.max(0, (FIRE_DURATION - fz.life) / 1.0));   // quick fade-in, one second fade-out
+      if (fz.glow) fz.glow.material.opacity = 0.5 * flicker * glowFade;
+      if (fz.groundGlow) fz.groundGlow.material.opacity = 0.55 * flicker * glowFade;
       fz.scorch.material.opacity = Math.max(0, 0.22 * (1 - fz.life / FIRE_DURATION));
       for (const fl of fz.flames) fl.scale.set(1, flicker * (0.9 + Math.random()*0.2), 1);
       if (fz.life >= fz.nextTickAt) {
@@ -12309,6 +12620,7 @@ function makeMeshoptSimplifier() {
       }
       if (fz.life >= FIRE_DURATION) {
         scene.remove(fz.group);
+        fz.group.traverse((o) => { if (o.geometry && !o.isSprite) o.geometry.dispose(); if (o.material) o.material.dispose(); });   // every part is private to this fire zone
         fireZones.splice(i, 1);
       }
     }
@@ -14808,7 +15120,7 @@ function makeMeshoptSimplifier() {
   // distances don't need to be perfectly up to the millisecond.
   // (Characters used to cast shadows out to 90 m. 40 m is plenty - a soldier past that is a few pixels tall - and it
   // roughly halves the extra shadow-map drawing in a big fight.)
-  const CHAR_SHADOW_RANGE_SQ = 40 * 40;
+  let CHAR_SHADOW_RANGE_SQ = 40 * 40;   // the Advanced Graphics menu changes this
   let shadowLodTick = 0;
   // ---------- Sun follow ----------
   // sun.shadow.camera is a fixed +-80 unit box (see Lighting setup above),
@@ -14852,6 +15164,7 @@ function makeMeshoptSimplifier() {
     const rawDt = timer.getDelta();
     const dt = Math.min(0.05, rawDt);
     updateFpsCounter(rawDt);
+    try { gfxTick(rawDt); } catch (err) { /* a settings bug must never stop a frame */ }
 
     // Everything below is wrapped so a bug in any single system (very much
     // including the cheat/debug tools above) logs to console and skips this
