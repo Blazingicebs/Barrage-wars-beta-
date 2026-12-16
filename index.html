@@ -1043,7 +1043,7 @@
          file and not a cached older copy, given brightness changes weren't
          showing up across several rounds of adjustment. Safe to delete
          once that's confirmed either way; doesn't affect gameplay. -->
-    <div id="dbgBuildTag" style="position:fixed; bottom:4px; left:4px; z-index:99999; font:11px monospace; color:#0f0; background:rgba(0,0,0,0.6); padding:2px 6px; border-radius:4px; pointer-events:none;">build-check: online-match-v17</div>
+    <div id="dbgBuildTag" style="position:fixed; bottom:4px; left:4px; z-index:99999; font:11px monospace; color:#0f0; background:rgba(0,0,0,0.6); padding:2px 6px; border-radius:4px; pointer-events:none;">build-check: online-match-v18</div>
     <!-- TEMPORARY — character auto-fit diagnostic, shown on screen because
          iPad Safari has no console access without a Mac to pair with.
          Take a screenshot of this once it appears (right after spawning)
@@ -1528,7 +1528,7 @@ THREE.Mesh.prototype.raycast = acceleratedRaycast;
     const roll = Math.random();
     if (roll < 0.40) {
       const g = Math.random();
-      return g < 0.18 ? 'ak47' : (g < 0.36 ? 'smg' : (g < 0.55 ? 'shotgun' : (g < 0.74 ? 'flamethrower' : (g < 0.88 ? 'minigun' : 'sniper'))));
+      return g < 0.18 ? 'ak47' : (g < 0.36 ? 'smg' : (g < 0.55 ? 'shotgun' : (g < 0.74 ? 'flamethrower' : (g < 0.86 ? 'minigun' : (g < 0.94 ? 'sniper' : 'grenadelauncher')))));
     }
     if (roll < 0.80) {
       const t = Math.random();
@@ -2547,7 +2547,7 @@ THREE.Mesh.prototype.raycast = acceleratedRaycast;
     group.position.set(x, y + 1.0, z);
     scene.add(group);
     const RING_COLOR_MAP = {
-      sniper: 0xb46bff, minigun: 0xff9a3d, shotgun: 0xffcc33, flamethrower: 0xff5a1f,
+      sniper: 0xb46bff, minigun: 0xff9a3d, shotgun: 0xffcc33, flamethrower: 0xff5a1f, grenadelauncher: 0x9be564,
       smg: 0x7affc4, laser: 0x33ffea,
       knife: 0x8fd3ff, scythe: 0x9d4edd, shield: 0xb8a05a, grenade: 0x6bff7a,
       smokegrenade: 0xd8d8dc, molotov: 0xff6a2e,
@@ -3005,7 +3005,7 @@ THREE.Mesh.prototype.raycast = acceleratedRaycast;
       // chance to spawn a looted primary weapon on any floor of any house
       if (Math.random() < 0.55) {
         const roll = Math.random();
-        const type = roll < 0.18 ? 'ak47' : (roll < 0.36 ? 'smg' : (roll < 0.55 ? 'shotgun' : (roll < 0.74 ? 'flamethrower' : (roll < 0.88 ? 'minigun' : 'sniper'))));
+        const type = roll < 0.18 ? 'ak47' : (roll < 0.36 ? 'smg' : (roll < 0.55 ? 'shotgun' : (roll < 0.74 ? 'flamethrower' : (roll < 0.86 ? 'minigun' : (roll < 0.94 ? 'sniper' : 'grenadelauncher')))));
         const px = (Math.random()-0.5) * (w - 3);
         const pz = (Math.random()-0.5) * (d - 3);
         spawnHousePickup(type, px, pz, baseY + 0.25);
@@ -3070,7 +3070,7 @@ THREE.Mesh.prototype.raycast = acceleratedRaycast;
     }
     if (!houseHasGun) {
       const roll = Math.random();
-      const type = roll < 0.18 ? 'ak47' : (roll < 0.36 ? 'smg' : (roll < 0.55 ? 'shotgun' : (roll < 0.74 ? 'flamethrower' : (roll < 0.88 ? 'minigun' : 'sniper'))));
+      const type = roll < 0.18 ? 'ak47' : (roll < 0.36 ? 'smg' : (roll < 0.55 ? 'shotgun' : (roll < 0.74 ? 'flamethrower' : (roll < 0.86 ? 'minigun' : (roll < 0.94 ? 'sniper' : 'grenadelauncher')))));
       spawnHousePickup(type, -w * 0.22, 0, 0.25);
     }
     if (!houseHasThrowable) {
@@ -3367,7 +3367,13 @@ THREE.Mesh.prototype.raycast = acceleratedRaycast;
     // felt like an upgrade. Still clearly weaker than the pistol per-hit,
     // but now close enough that "never reload, never run dry" is a real
     // trade instead of a strictly worse pickup.
-    laser:   { name: 'Laser',   shortName: 'LASR', dmg: 5,  headMult: 1.5, fireRate: 90,  maxMag: Infinity, auto: true, scope: false, scopeFov: BASE_FOV, reloadTime: 0, muzzleColor: 0x33ffea, range: Infinity }
+    laser:   { name: 'Laser',   shortName: 'LASR', dmg: 5,  headMult: 1.5, fireRate: 90,  maxMag: Infinity, auto: true, scope: false, scopeFov: BASE_FOV, reloadTime: 0, muzzleColor: 0x33ffea, range: Infinity },
+    // Grenade launcher: NOT a hitscan gun. fireGrenadeLauncher() lobs one visible shell that flies in an arc and
+    // explodes the moment it touches anything (ground, wall, window, a bot). `dmg` is only the label here: the real
+    // numbers are blastDamage (damage at the very centre of the blast, falling off to 0 at blastRadius metres),
+    // shellSpeed (metres per second) and shellGravity (how fast the shell drops). A shell that hits a bot directly
+    // does the full blastDamage to that bot. Damage to yourself works like your own thrown grenade.
+    grenadelauncher: { name: 'Grenade Launcher', shortName: 'GLNC', dmg: 120, headMult: 1, fireRate: 1100, maxMag: 4, auto: false, scope: false, scopeFov: BASE_FOV, reloadTime: 2600, muzzleColor: 0xffb347, launcher: true, shellSpeed: 42, shellGravity: 9, blastRadius: 7, blastDamage: 120 }
   };
 
   // Backpack/equip-bar gun photos. Expects a `weapons/` folder next to this
@@ -3380,7 +3386,8 @@ THREE.Mesh.prototype.raycast = acceleratedRaycast;
   const WEAPON_IMAGE_BASE_PATH = 'weapons/';
   const WEAPON_IMAGE_FILES = {
     pistol: 'Pistol.png', ak47: 'AK-47.png', smg: 'SMG.png', minigun: 'Minigun.png',
-    sniper: 'Sniper.png', shotgun: 'Shotgun.png', flamethrower: 'Flamethrower.png', laser: 'Laser.png'
+    sniper: 'Sniper.png', shotgun: 'Shotgun.png', flamethrower: 'Flamethrower.png', laser: 'Laser.png',
+    grenadelauncher: 'Grenade Launcher.png'
   };
   function weaponImageUrl(type) {
     const file = WEAPON_IMAGE_FILES[type];
@@ -3556,7 +3563,7 @@ THREE.Mesh.prototype.raycast = acceleratedRaycast;
     g.scale.set(s,s,s);
     return { group: g, muzzleLocal: null };
   }
-  const WEAPON_BUILDERS = { axe: buildAxeMesh, knife: buildKnifeMesh, scythe: buildScytheMesh, shield: buildShieldMesh, bat: buildBatMesh, pistol: buildPistolMesh, ak47: buildAK47Mesh, smg: buildSmgMesh, laser: buildLaserMesh, minigun: buildMinigunMesh, sniper: buildSniperMesh, shotgun: buildShotgunMesh, flamethrower: buildFlamethrowerMesh, grenade: buildGrenadeMesh, smokegrenade: buildSmokeGrenadeMesh, molotov: buildMolotovMesh, attach_scope: buildScopeAttachmentMesh, attach_suppressor: buildSuppressorAttachmentMesh, attach_extmag: buildExtMagAttachmentMesh };
+  const WEAPON_BUILDERS = { axe: buildAxeMesh, knife: buildKnifeMesh, scythe: buildScytheMesh, shield: buildShieldMesh, bat: buildBatMesh, pistol: buildPistolMesh, ak47: buildAK47Mesh, smg: buildSmgMesh, laser: buildLaserMesh, minigun: buildMinigunMesh, sniper: buildSniperMesh, shotgun: buildShotgunMesh, flamethrower: buildFlamethrowerMesh, grenadelauncher: buildGrenadeLauncherMesh, grenade: buildGrenadeMesh, smokegrenade: buildSmokeGrenadeMesh, molotov: buildMolotovMesh, attach_scope: buildScopeAttachmentMesh, attach_suppressor: buildSuppressorAttachmentMesh, attach_extmag: buildExtMagAttachmentMesh };
   function buildPistolMesh(s) {
     const g = new THREE.Object3D();
     const body = new THREE.Mesh(new THREE.BoxGeometry(0.11,0.11,0.32), matMidShared); g.add(body);
@@ -3733,6 +3740,23 @@ THREE.Mesh.prototype.raycast = acceleratedRaycast;
     return { group: g, muzzleLocal: new THREE.Vector3(0,0.03,-0.65*s) };
   }
 
+  // Stand-in grenade launcher: a fat short barrel, a round drum, a wooden stock and a front grip. Shown until
+  // grenadelauncher.glb has loaded (and kept if that file is missing). Teammates and pickups on the ground always use this one.
+  function buildGrenadeLauncherMesh(s) {
+    const g = new THREE.Object3D();
+    const drumMat = new THREE.MeshStandardMaterial({ color: 0x4b5340, roughness: 0.6, metalness: 0.35 });
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.075,0.075,0.5,10), matDarkShared); barrel.rotation.x = Math.PI/2; barrel.position.set(0,0.04,-0.3); g.add(barrel);
+    const muzzleRing = new THREE.Mesh(new THREE.CylinderGeometry(0.095,0.095,0.05,10), matMidShared); muzzleRing.rotation.x = Math.PI/2; muzzleRing.position.set(0,0.04,-0.56); g.add(muzzleRing);
+    const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.12,0.2,12), drumMat); drum.rotation.x = Math.PI/2; drum.position.set(0,0.0,0.02); g.add(drum);
+    const receiver = new THREE.Mesh(new THREE.BoxGeometry(0.11,0.13,0.22), matMidShared); receiver.position.set(0,0.04,0.2); g.add(receiver);
+    const stock = new THREE.Mesh(new THREE.BoxGeometry(0.08,0.13,0.3), matWoodShared); stock.position.set(0,0.02,0.42); g.add(stock);
+    const grip = new THREE.Mesh(new THREE.BoxGeometry(0.08,0.2,0.08), matDarkShared); grip.position.set(0,-0.13,0.16); grip.rotation.x = 0.25; g.add(grip);
+    const foreGrip = new THREE.Mesh(new THREE.BoxGeometry(0.06,0.16,0.06), matDarkShared); foreGrip.position.set(0,-0.1,-0.16); g.add(foreGrip);
+    g.traverse(o=>{ if(o.isMesh) o.castShadow=true; });
+    g.scale.set(s,s,s);
+    return { group: g, muzzleLocal: new THREE.Vector3(0,0.04,-0.6*s) };
+  }
+
   // ---------- Bot weapon handling ----------
   // Bots start with an infinite-ammo pistol (so they're never stuck unarmed)
   // and can pick up dropped guns just like the player, with limited mag/reserve
@@ -3839,7 +3863,7 @@ THREE.Mesh.prototype.raycast = acceleratedRaycast;
   scene.add(camera);
   const tpWeaponRig = new THREE.Object3D();
 
-  const WEAPON_TYPES = ['axe','knife','scythe','shield','bat','pistol','ak47','smg','laser','minigun','sniper','shotgun','flamethrower'];
+  const WEAPON_TYPES = ['axe','knife','scythe','shield','bat','pistol','ak47','smg','laser','minigun','sniper','shotgun','flamethrower','grenadelauncher'];
   // Fixed equip-bar order the weaponSwitchBtn cycles through (mirrors the
   // slot layout: axe, primary, secondary/pistol, melee). ak47/minigun/sniper/
   // shotgun/flamethrower aren't listed individually since they all live in
@@ -3904,6 +3928,10 @@ THREE.Mesh.prototype.raycast = acceleratedRaycast;
     sniper:  { url: 'sniper.glb',  scale: 1, autoFit: 1.4,  modelRotationX: 0, modelRotationY: 0, modelRotationZ: 0, modelOffset: new THREE.Vector3(0, -0.04, -0.52), muzzleLocal: new THREE.Vector3(0, 0.01, -0.85) },
     shotgun: { url: 'shotgun.glb', scale: 1, autoFit: 1.1,  modelRotationX: 0, modelRotationY: -Math.PI / 2, modelRotationZ: 0, modelOffset: new THREE.Vector3(0, -0.04, -0.3), muzzleLocal: new THREE.Vector3(0, 0.03, -0.62) },
     flamethrower: { url: 'flamethrower.glb', scale: 1, autoFit: 1.2,  modelRotationX: 0, modelRotationY: -Math.PI / 2, modelRotationZ: 0, modelOffset: new THREE.Vector3(0, -0.05, -0.28), muzzleLocal: new THREE.Vector3(0, 0.03, -0.65) },
+    // grenadelauncher.glb: size is measured and fitted automatically (autoFit). The turn is picked from the model's own shape:
+    // a model whose long side lies along X gets modelRotationY, one whose long side already lies along Z gets modelRotationYIfLongZ.
+    // If the launcher shows up sideways or backwards in your hands, change these two numbers (Math.PI / 2, -Math.PI / 2, 0 or Math.PI).
+    grenadelauncher: { url: 'grenadelauncher.glb', scale: 1, autoFit: 1.0, modelRotationX: 0, modelRotationY: -Math.PI / 2, modelRotationYIfLongZ: 0, modelRotationZ: 0, modelOffset: new THREE.Vector3(0, -0.05, -0.28), muzzleLocal: new THREE.Vector3(0, 0.04, -0.6) },
     // No muzzleLocal needed (melee, never fires a ray from the model) — autoFit
     // still centers/sizes it and the null muzzleLocal here is simply unused.
     knife:   { url: 'knife.glb',   scale: 1, autoFit: 0.34, modelRotationX: 0, modelRotationY: Math.PI / 2, modelRotationZ: 0, modelOffset: new THREE.Vector3(0, -0.02, -0.02), muzzleLocal: null },
@@ -3915,7 +3943,15 @@ THREE.Mesh.prototype.raycast = acceleratedRaycast;
     // clear the procedural placeholder pieces
     while (entry.group.children.length) entry.group.remove(entry.group.children[0]);
     const model = gltfScene;
-    model.rotation.set(cfg.modelRotationX || 0, cfg.modelRotationY || 0, cfg.modelRotationZ || 0);
+    let rotY = cfg.modelRotationY || 0;
+    if (cfg.modelRotationYIfLongZ !== undefined) {
+      // measure the untouched model: if it is longer along Z than along X it is already pointing forwards/backwards
+      model.rotation.set(0, 0, 0); model.scale.setScalar(1); model.position.set(0, 0, 0); model.updateMatrixWorld(true);
+      const nb = new THREE.Box3().setFromObject(model), ns = new THREE.Vector3();
+      nb.getSize(ns);
+      if (ns.z > ns.x * 1.1) rotY = cfg.modelRotationYIfLongZ;
+    }
+    model.rotation.set(cfg.modelRotationX || 0, rotY, cfg.modelRotationZ || 0);
     model.position.set(0, 0, 0);
 
     if (cfg.autoFit) {
@@ -3964,6 +4000,9 @@ THREE.Mesh.prototype.raycast = acceleratedRaycast;
     }
   }
 
+  // Guns whose imported .glb model online teammates hold in their hands (instead of the blocky stand-in). A gun whose
+  // file is missing or fails to load simply keeps the stand-in. Melee items (knife, scythe, shield) are not in this list.
+  const TEAMMATE_GLB_GUN_TYPES = ['pistol', 'ak47', 'smg', 'laser', 'minigun', 'sniper', 'shotgun', 'flamethrower', 'grenadelauncher'];
   function loadWeaponModel(type) {
     const cfg = MODEL_WEAPON_CONFIG[type];
     if (!cfg) return;
@@ -3972,6 +4011,11 @@ THREE.Mesh.prototype.raycast = acceleratedRaycast;
       (gltf) => {
         applyLoadedModel(fpMeshes[type], gltf.scene, cfg, 1);
         applyLoadedModel(tpMeshes[type], gltf.scene.clone(true), cfg, 1.15);
+        tpMeshes[type].glbReady = true;
+        // a teammate who was already holding this gun before the file finished loading gets the real model now
+        try {
+          if (TEAMMATE_GLB_GUN_TYPES.includes(type) && mpMatch.remotes) for (const rp of mpMatch.remotes.values()) if (rp.heldType === type) { rp.heldType = undefined; mpSetRemoteGun(rp, type); }
+        } catch (e) { /* no online match yet */ }
       },
       undefined,
       (err) => {
@@ -6373,7 +6417,7 @@ function makeMeshoptSimplifier() {
     }
   }
   function disposeMeshGeometriesOnly(root) {
-    if (!root) return;
+    if (!root || (root.userData && root.userData.sharedGeo)) return;   // a copy of an imported .glb gun shares its shapes with the original: never free those
     root.traverse(o => { if (o.isMesh && o.geometry) o.geometry.dispose(); });
   }
 
@@ -7682,7 +7726,7 @@ function makeMeshoptSimplifier() {
   // pickup so Training Ground works as a full test range, not just a
   // dummy-hitting exercise. Placed in a line behind spawn, out of the way
   // of the ring of dummies.
-  const TRAINING_RACK_TYPES = ['pistol','ak47','smg','laser','minigun','sniper','shotgun','flamethrower','knife','scythe','shield','grenade','smokegrenade','molotov'];
+  const TRAINING_RACK_TYPES = ['pistol','ak47','smg','laser','minigun','sniper','shotgun','flamethrower','grenadelauncher','knife','scythe','shield','grenade','smokegrenade','molotov'];
   function spawnTrainingWeaponRack() {
     const spacing = 2.2;
     const startX = CITY_CX - (TRAINING_RACK_TYPES.length - 1) * spacing / 2;
@@ -8844,6 +8888,123 @@ function makeMeshoptSimplifier() {
     spawnMuzzleFlash(muzzleWorld, def.muzzleColor);
   }
 
+  // ---------- Grenade launcher ----------
+  // The shell is an entry in activeGrenades (the same list the thrown grenades live in) with impact:true, so the
+  // existing resets that clear every flying grenade also clear shells. updateGrenades() hands impact shells to
+  // updateLauncherShell(), which moves them in small steps, checks the path of each step for anything solid, and
+  // blows the shell up there with explodeGrenade() (same blast code as a thrown grenade, with the launcher's own size).
+  const launcherRay = new THREE.Raycaster();
+  launcherRay.firstHitOnly = true;
+  const launcherShellGeo = new THREE.SphereGeometry(0.13, 10, 8);
+  const launcherShellMat = new THREE.MeshStandardMaterial({ color: 0x4b5340, roughness: 0.55, metalness: 0.35, emissive: 0xff7a1a, emissiveIntensity: 0.45 });
+  const LAUNCHER_SHELL_LIFE = 7;            // seconds in the air before a shell that never hit anything is removed
+  function makeLauncherShell() {
+    const m = new THREE.Mesh(launcherShellGeo, launcherShellMat);   // geometry/material are shared by every shell: never dispose them
+    m.castShadow = true;
+    return m;
+  }
+  function fireGrenadeLauncher(def) {
+    playerShotUntil = performance.now() / 1000 + 1.2;                // bots near your crosshair get their full-detail model while you are shooting
+    const dir = aimDir.clone();
+    const speed = def.shellSpeed, grav = def.shellGravity;
+    // 1. what is under the crosshair (a wall, the ground, a bot); nothing within 250 m = aim at the sky
+    launcherRay.set(aimOrigin, dir); launcherRay.near = 0; launcherRay.far = 250;
+    const aimList = playerHostileTargets().filter(b => b.alive).flatMap(b => b.hitMeshes).concat(collisionMeshes);
+    const aimHits = launcherRay.intersectObjects(aimList, false);
+    const aimPoint = aimHits.length ? aimHits[0].point.clone() : aimOrigin.clone().addScaledVector(dir, 250);
+    // 2. where the shell starts: in first person right at the camera, in third person at the gun's muzzle
+    //    (unless a wall is between the camera and the muzzle, then at the camera so it cannot start inside the wall)
+    let start = aimOrigin.clone().addScaledVector(dir, 0.4);
+    if (viewMode === 'third') {
+      const mz = getActiveMuzzleWorldPos();
+      const seg = mz.clone().sub(aimOrigin), segLen = seg.length();
+      if (segLen > 0.05) {
+        launcherRay.set(aimOrigin, seg.normalize()); launcherRay.near = 0; launcherRay.far = segLen;
+        if (launcherRay.intersectObjects(collisionMeshes, false).length === 0) start = mz;
+      }
+    }
+    // 3. launch direction: tilted up just enough that the arc lands on the crosshair point (when it is within range)
+    const to = aimPoint.clone().sub(start);
+    const flat = Math.hypot(to.x, to.z), h = to.y;
+    let vel = null;
+    if (flat > 0.5) {
+      const v2 = speed * speed, disc = v2 * v2 - grav * (grav * flat * flat + 2 * h * v2);
+      if (disc >= 0) {
+        const ang = Math.atan((v2 - Math.sqrt(disc)) / (grav * flat));
+        vel = new THREE.Vector3(to.x, 0, to.z).normalize().multiplyScalar(Math.cos(ang) * speed);
+        vel.y = Math.sin(ang) * speed;
+      }
+    }
+    if (!vel) vel = (to.lengthSq() > 0.0001 ? to.clone().normalize() : dir.clone()).multiplyScalar(speed);   // out of range: fly straight and drop
+    const mesh = makeLauncherShell();
+    mesh.position.copy(start);
+    scene.add(mesh);
+    activeGrenades.push({ mesh, pos: start.clone(), vel, impact: true, life: LAUNCHER_SHELL_LIFE, grav, radius: def.blastRadius, blast: def.blastDamage, thrower: player, fuse: 99 });
+    spawnMuzzleFlash(getActiveMuzzleWorldPos(), def.muzzleColor);
+    if (mpMatch.active) mpLaunchSend(start, vel);
+  }
+  const _lsPrev = new THREE.Vector3(), _lsStep = new THREE.Vector3(), _lsDir = new THREE.Vector3(), _lsMid = new THREE.Vector3(), _lsUp = new THREE.Vector3(0, 1, 0);
+  // One small step of a shell. Returns true when the shell is finished (it blew up or was removed).
+  function stepLauncherShell(g, dt) {
+    _lsPrev.copy(g.pos);
+    g.vel.y -= g.grav * dt;
+    _lsStep.copy(g.vel).multiplyScalar(dt);
+    const stepLen = _lsStep.length();
+    g.pos.add(_lsStep);
+    g.mesh.position.copy(g.pos);
+    let best = null;                                   // { dist, point, normal, obj }
+    const consider = (h) => {
+      if (!h || (best && h.distance >= best.dist)) return;
+      let n = h.face ? h.face.normal.clone().transformDirection(h.object.matrixWorld) : _lsUp.clone();
+      if (n.dot(_lsDir) > 0) n.negate();               // always point back towards where the shell came from
+      best = { dist: h.distance, point: h.point.clone(), normal: n, obj: h.object };
+    };
+    if (stepLen > 0.00001) {
+      _lsDir.copy(_lsStep).divideScalar(stepLen);
+      launcherRay.set(_lsPrev, _lsDir); launcherRay.near = 0; launcherRay.far = stepLen + 0.1;
+      consider(launcherRay.intersectObjects(collisionMeshes, false)[0]);          // walls, houses, built pieces, the map
+      const small = [];
+      for (const w of windows) if (!w.broken) small.push(w.glass);                  // glass that is still in one piece
+      if (!g.cosmetic) {                                                            // only bots/zombies near this step are tested
+        _lsMid.copy(_lsPrev).addScaledVector(_lsStep, 0.5);
+        const reach = stepLen / 2 + 3;
+        for (const b of playerHostileTargets()) {
+          if (!b.alive || !b.hitMeshes) continue;
+          const dx = b.pos.x - _lsMid.x, dy = b.pos.y + 1 - _lsMid.y, dz = b.pos.z - _lsMid.z;
+          if (dx * dx + dy * dy + dz * dz < reach * reach) for (const m of b.hitMeshes) small.push(m);
+        }
+      }
+      if (small.length) consider(launcherRay.intersectObjects(small, false)[0]);
+    }
+    if (!best) {                                       // the ground (also covers a map that is not in collisionMeshes)
+      const gy = groundHeightAt(g.pos.x, g.pos.z, g.pos.y + 0.3);
+      if (g.pos.y <= gy + 0.05) best = { point: new THREE.Vector3(g.pos.x, gy, g.pos.z), normal: _lsUp.clone(), obj: null };
+    }
+    if (best) {
+      const bumped = best.obj && best.obj.userData ? best.obj.userData : null;
+      if (bumped && bumped.windowRef) breakWindow(bumped.windowRef);
+      const boom = best.point.clone().addScaledVector(best.normal, 0.3);           // a little off the surface so the blast is not "inside" the wall
+      if (!g.cosmetic) {
+        const direct = (bumped && bumped.botRef && bumped.botRef.alive) ? bumped.botRef : null;
+        explodeGrenade(boom, g.thrower, g.radius, g.blast, direct);
+        if (mpMatch.active) mpSendTo('all', 'fx', ['boom', r1w(boom.x), r1w(boom.y), r1w(boom.z)]);   // teammates see and hear the blast too
+      }
+      return true;
+    }
+    return g.pos.y < -80;                              // fell out of the world
+  }
+  function updateLauncherShell(g, dt) {
+    g.life -= dt;
+    if (g.life <= 0) return true;                      // never hit anything: just disappears
+    let remaining = dt;
+    while (remaining > 0) {                            // small steps, so a slow frame can never skip through a wall
+      const h = Math.min(remaining, 1 / 30);
+      remaining -= h;
+      if (stepLauncherShell(g, h)) return true;
+    }
+    return false;
+  }
+
   function primaryAction() {
     if (!player.alive || player.downed || drop.active || matchWon || player.ragdollTimeLeft > 0 || player.inCar || auraLocked()) return;
     mpReviveInterrupt();                                          // online: shooting / swinging restarts the 20 s of a revive you were doing
@@ -8929,8 +9090,8 @@ function makeMeshoptSimplifier() {
     const heldType = currentMeshType();
     addShake(heldType === 'sniper' ? 0.85 : (heldType === 'minigun' ? 0.22 : (heldType === 'shotgun' ? 0.65 : (heldType === 'flamethrower' ? 0.1 : (heldType === 'smg' ? 0.3 : (heldType === 'laser' ? 0.08 : 0.5))))));
     playGunshot(currentMeshType());
-    fireBullet(def);
-    if (mpMatch.active) mpNoteShot(heldType);
+    if (def.launcher) fireGrenadeLauncher(def); else fireBullet(def);
+    if (mpMatch.active && !def.launcher) mpNoteShot(heldType);       // the launcher tells the others about its shell with its own message (see mpLaunchSend)
     triggerCharOneShot(player.charAnim, 'shoot', { durationSeconds: 0.18 });
     if (st.mag === 0) reload();
   }
@@ -9157,7 +9318,9 @@ function makeMeshoptSimplifier() {
     // the heavy lifting here) with only a faint crack transient — nothing
     // like a gunshot's sharp bang, since each "shot" is fired ~15x/sec while
     // held and needs to blend into one steady roar instead of chattering.
-    flamethrower: { crackHz: 3200, crackQ: 0.3, crackDur: 0.02, tailHz: 2200, tailDur: 0.1,  punchHz: 120, punchDur: 0.05, gain: 0.35 }
+    flamethrower: { crackHz: 3200, crackQ: 0.3, crackDur: 0.02, tailHz: 2200, tailDur: 0.1,  punchHz: 120, punchDur: 0.05, gain: 0.35 },
+    // Deep hollow "thoomp" of a shell leaving the tube: a low soft crack, a boomy tail and a long low punch.
+    grenadelauncher: { crackHz: 700, crackQ: 0.6, crackDur: 0.05, tailHz: 320, tailDur: 0.3, punchHz: 75, punchDur: 0.2, gain: 0.8 }
   };
 
   // distance: optional, in world units. Omit (or 0) for the local player's
@@ -10539,7 +10702,7 @@ function makeMeshoptSimplifier() {
       if (!p.active) continue;
       const rel = mmProject(p.x - px, p.z - pz, viewRadius);
       if (rel.x < -3 || rel.x > MM_SIZE+3 || rel.y < -3 || rel.y > MM_SIZE+3) continue;
-      mctx.fillStyle = p.type === 'sniper' ? '#b46bff' : (p.type === 'minigun' ? '#ff9a3d' : (p.type === 'shotgun' ? '#ffcc33' : (p.type === 'flamethrower' ? '#ff5a1f' : (p.type === 'smg' ? '#7affc4' : (p.type === 'laser' ? '#33ffea' : (p.type === 'knife' ? '#8fd3ff' : (p.type === 'scythe' ? '#9d4edd' : (p.type === 'shield' ? '#b8a05a' : '#dfe4ea'))))))));
+      mctx.fillStyle = p.type === 'grenadelauncher' ? '#9be564' : p.type === 'sniper' ? '#b46bff' : (p.type === 'minigun' ? '#ff9a3d' : (p.type === 'shotgun' ? '#ffcc33' : (p.type === 'flamethrower' ? '#ff5a1f' : (p.type === 'smg' ? '#7affc4' : (p.type === 'laser' ? '#33ffea' : (p.type === 'knife' ? '#8fd3ff' : (p.type === 'scythe' ? '#9d4edd' : (p.type === 'shield' ? '#b8a05a' : '#dfe4ea'))))))));
       mctx.beginPath();
       mctx.arc(rel.x, rel.y, 2.6, 0, Math.PI*2);
       mctx.fill();
@@ -12339,6 +12502,12 @@ function makeMeshoptSimplifier() {
   function updateGrenades(dt) {
     for (let i = activeGrenades.length - 1; i >= 0; i--) {
       const g = activeGrenades[i];
+      if (g.impact) {                                                              // grenade-launcher shell: explodes on impact, no fuse
+        let done = false;
+        try { done = updateLauncherShell(g, dt); } catch (e) { console.error('[launcher]', e); done = true; }
+        if (done) { scene.remove(g.mesh); activeGrenades.splice(i, 1); }
+        continue;
+      }
       g.vel.y -= 24 * dt;
       g.pos.addScaledVector(g.vel, dt);
       const floorY = groundHeightAt(g.pos.x, g.pos.z, g.pos.y + 2) + 0.14;
@@ -12426,12 +12595,14 @@ function makeMeshoptSimplifier() {
       }
     }
   }
-  function explodeGrenade(pos, thrower) {
+  // radius/maxDmg: optional, a thrown grenade uses 9 m / 95; the launcher passes its own. direct: a bot/zombie the shell
+  // hit head-on, it takes the full maxDmg whatever its distance from the blast centre.
+  function explodeGrenade(pos, thrower, radius, maxDmg, direct) {
     spawnExplosionFX(pos);
     const camDist = pos.distanceTo(camera.position);
     playExplosionSound(camDist);
     if (camDist < 45) addShake(0.55);
-    const RADIUS = 9, MAXDMG = 95;
+    const RADIUS = radius || 9, MAXDMG = maxDmg || 95;
     if (mpMatch.active) mpGrenadeOnTeammates(pos, RADIUS, MAXDMG, thrower);   // online: also hurt teammates on other devices, and tell them about the blast
     if (player.alive && !blockedByFriendlyFire(thrower, player)) {
       const d = pos.distanceTo(player.pos);
@@ -12444,8 +12615,8 @@ function makeMeshoptSimplifier() {
       if (!bot.alive || bot.falling) continue;
       if (blockedByFriendlyFire(thrower, bot)) continue;
       const d = pos.distanceTo(bot.pos);
-      if (d < RADIUS && hasLineOfSight(pos, bot.pos)) {
-        const dmg = MAXDMG * (1 - d / RADIUS) * ((thrower && thrower.isPlayer) ? auraDamageMult() : 1);
+      if (bot === direct || (d < RADIUS && hasLineOfSight(pos, bot.pos))) {
+        const dmg = (bot === direct ? MAXDMG : MAXDMG * (1 - d / RADIUS)) * ((thrower && thrower.isPlayer) ? auraDamageMult() : 1);
         bot.health -= dmg;
         updateHealthSprite(bot);
         if (bot.health <= 0) killEnemy(bot, true);
@@ -12455,8 +12626,8 @@ function makeMeshoptSimplifier() {
       for (const zom of zombies) {
         if (!zom.alive) continue;
         const d = pos.distanceTo(zom.pos);
-        if (d < RADIUS && hasLineOfSight(pos, zom.pos)) {
-          const dmg = MAXDMG * (1 - d / RADIUS) * ((thrower && thrower.isPlayer) ? auraDamageMult() : 1);
+        if (zom === direct || (d < RADIUS && hasLineOfSight(pos, zom.pos))) {
+          const dmg = (zom === direct ? MAXDMG : MAXDMG * (1 - d / RADIUS)) * ((thrower && thrower.isPlayer) ? auraDamageMult() : 1);
           zom.health -= dmg;
           updateHealthSprite(zom);
           if (zom.health <= 0) killEnemy(zom, true);
@@ -13662,6 +13833,17 @@ function makeMeshoptSimplifier() {
       if (rp.gunMesh) { rp.wRig.remove(rp.gunMesh); disposeMeshGeometriesOnly(rp.gunMesh); rp.gunMesh = null; }
       return;
     }
+    const gcfg = MODEL_WEAPON_CONFIG[type], tpEntry = tpMeshes[type];
+    if (gcfg && TEAMMATE_GLB_GUN_TYPES.includes(type) && tpEntry && tpEntry.glbReady) {
+      // the imported .glb model: a copy of the one in your own third-person hand (same size, same turn, same hand spot as a bot's gun)
+      if (rp.gunMesh) { rp.wRig.remove(rp.gunMesh); disposeMeshGeometriesOnly(rp.gunMesh); rp.gunMesh = null; }
+      const copy = tpEntry.group.clone(true);
+      copy.visible = true;
+      copy.userData.sharedGeo = true;
+      rp.wRig.add(copy);
+      rp.gunMesh = copy;
+      return;
+    }
     setBotGunMesh(rp, type);                                                  // the same function the bots use to put a gun in their hand
   }
   function mpNoteShot(type) {                                                  // called each time the local player fires a gun
@@ -13972,6 +14154,8 @@ function makeMeshoptSimplifier() {
       mpOnFx(d);
     } else if (m.k === 'throw') {
       mpOnThrow(d);
+    } else if (m.k === 'glaunch') {
+      mpOnLaunch(m.f, d);
     } else if (m.k === 'shot') {
       mpOnShot(m.f, d);
     } else if (m.k === 'melee') {
@@ -14531,6 +14715,33 @@ function makeMeshoptSimplifier() {
     if (d[0] === 'boom') { spawnExplosionFX(pos); const dist = pos.distanceTo(camera.position); playExplosionSound(dist); if (dist < 45) addShake(0.55); }
     else if (d[0] === 'smoke') spawnSmokeCloud(pos);
     else if (d[0] === 'fire') spawnFireZone(pos, true, true, null, true);
+  }
+  // The grenade launcher: the shooter announces each shell (start point + velocity). The others draw the shell flying
+  // (it just vanishes if it touches something: the blast itself arrives as a separate 'boom' message from the shooter),
+  // plus the muzzle flash, the shot sound and the shooting pose. Nothing here ever deals damage.
+  function mpLaunchSend(start, vel) {
+    mpSendTo('all', 'glaunch', [r1w(start.x), r1w(start.y), r1w(start.z), r1w(vel.x), r1w(vel.y), r1w(vel.z)]);
+  }
+  function mpOnLaunch(from, d) {
+    const rp = mpMatch.remotes.get(from);
+    if (!rp || !Array.isArray(d) || d.length < 6) return;
+    const def = WEAPON_DEFS.grenadelauncher;
+    const sx = +d[0], sy = +d[1], sz = +d[2], vx = +d[3], vy = +d[4], vz = +d[5];
+    if (![sx, sy, sz, vx, vy, vz].every(Number.isFinite)) return;
+    setTimeout(() => {                                                        // same ~110 ms wait as other shots, so the flash and the teammate match
+      const cur = mpMatch.remotes.get(from);
+      if (!cur || !mpMatch.active || !cur.alive) return;
+      const start = new THREE.Vector3(sx, sy, sz), vel = new THREE.Vector3(vx, vy, vz);
+      if (vel.length() > 120) vel.setLength(120);
+      const mesh = makeLauncherShell();
+      mesh.position.copy(start); scene.add(mesh);
+      activeGrenades.push({ mesh, pos: start.clone(), vel, impact: true, cosmetic: true, life: LAUNCHER_SHELL_LIFE, grav: def.shellGravity, thrower: null, fuse: 99 });
+      const gp = cur.group.position;
+      const muzzle = new THREE.Vector3(gp.x, gp.y + 1.3, gp.z);
+      spawnMuzzleFlash(muzzle, def.muzzleColor);
+      playGunshot('grenadelauncher', muzzle.distanceTo(player.pos));
+      triggerCharOneShot(cur.charAnim, 'shoot', { durationSeconds: 0.18 });
+    }, MP_DELAY_MS);
   }
   function mpOnThrow(d) {                                                     // a flying grenade, only for show
     if (!Array.isArray(d) || mpIsHostSim()) return;
