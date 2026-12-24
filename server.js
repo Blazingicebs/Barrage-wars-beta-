@@ -183,7 +183,7 @@ const PAGE = `<!doctype html>
 // ============================================================================
 import { DurableObject } from 'cloudflare:workers';
 
-const SERVER_VERSION = 'online-match-v6';   // the game checks this, so an out-of-date server is spotted straight away
+const SERVER_VERSION = 'online-match-v7';   // the game checks this, so an out-of-date server is spotted straight away
 
 const DEFAULT_CFG = {
   enabled: true,
@@ -259,7 +259,7 @@ export class Control extends DurableObject {
   }
 
   // Called by the Worker before a WebSocket is handed to a room.
-  async authorize(create, code, size, ticket, rejoin) {
+  async authorize(create, code, size, ticket, rejoin, mode, want) {
     const c = await this.cfg();
     const u = await this.addUnits(1);
     if (!c.enabled) return { ok: false, close: CLOSE.OFF, error: c.disabledReason || 'Multiplayer is turned off right now' };
@@ -274,11 +274,14 @@ export class Control extends DurableObject {
       if (c.hostOnly && !owner) return { ok: false, close: CLOSE.FULL, error: 'Only the owner can host teams right now. Ask them for a room code.' };
       if (Object.keys(rooms).length >= c.maxRooms) return { ok: false, close: CLOSE.FULL, error: 'All rooms are busy right now. Try again in a few minutes.' };
       let k = ''; do { k = newCode(); } while (rooms[k]);
-      rooms[k] = { createdAt: Date.now(), updatedAt: Date.now(), players: 0, owner, list: [] };
+      const kind = mode === 'duel' ? 'duel' : 'tbr';                             // 'duel' = a 1v1 room: exactly 2 players, no bots
+      rooms[k] = { createdAt: Date.now(), updatedAt: Date.now(), players: 0, owner, list: [], mode: kind };
       await this.ctx.storage.put('rooms', rooms);
-      return { ok: true, code: k, size: size === 2 ? 2 : 3, create: true };
+      return { ok: true, code: k, size: kind === 'duel' ? 2 : (size === 2 ? 2 : 3), create: true, mode: kind };
     }
     if (!rooms[code]) return { ok: false, close: CLOSE.NOROOM, error: 'No room with that code.' };
+    // a player who joins through the wrong menu gets a clear answer instead of landing in the wrong kind of match
+    if (want && (rooms[code].mode || 'tbr') !== want) return { ok: false, close: CLOSE.NOROOM, error: (rooms[code].mode || 'tbr') === 'duel' ? 'That code is for a 1v1 room. Join it from the 1V1 DUEL menu.' : 'That code is for a team match. Join it from the TEAM BATTLE ROYALE menu.' };
     // "only teams I host": nobody new may join a room the owner did not create (a player who dropped may still come back to their own room)
     if (c.hostOnly && !rejoin && !rooms[code].owner) return { ok: false, close: CLOSE.NOROOM, error: 'Only teams hosted by the owner can be joined right now.' };
     return { ok: true, code, create: false };
@@ -460,7 +463,7 @@ export class Room extends DurableObject {
   snapshot(meta, ps) {
     ps = ps || this.players();
     return {
-      t: 'lobby', code: meta.code, teamSize: meta.teamSize, phase: meta.phase || 'lobby',
+      t: 'lobby', code: meta.code, teamSize: meta.teamSize, mode: meta.mode || 'tbr', phase: meta.phase || 'lobby',
       leader: ps.length ? ps[0].a.id : null,
       players: ps.map((p) => ({ id: p.a.id, name: p.a.name })),
       away: this.awayList(meta),
@@ -497,8 +500,9 @@ export class Room extends DurableObject {
     const name = cleanName(url.searchParams.get('name'));
     let meta = await this.loadMeta();
     if (create && !meta) {
-      const size = url.searchParams.get('size') === '2' ? 2 : 3;
-      meta = { code, teamSize: size, createdAt: Date.now(), lastActivity: Date.now(), nextSeq: 1, nextId: 1, phase: 'lobby' };
+      const mode = url.searchParams.get('mode') === 'duel' ? 'duel' : 'tbr';
+      const size = mode === 'duel' ? 2 : (url.searchParams.get('size') === '2' ? 2 : 3);        // a 1v1 room always holds exactly 2 players
+      meta = { code, mode, teamSize: size, createdAt: Date.now(), lastActivity: Date.now(), nextSeq: 1, nextId: 1, phase: 'lobby' };
       this.meta = meta; await this.saveMeta();
     }
     const pair = new WebSocketPair();
@@ -628,6 +632,7 @@ export class Room extends DurableObject {
     const err = (msg) => ws.send(JSON.stringify({ t: 'error', msg }));
 
     if (m.t === 'teamSize') {
+      if (meta.mode === 'duel') return err('A 1v1 room always has exactly 2 players.');
       if (!isLeader) return err('Only the leader can change team size.');
       if (phase !== 'lobby') return err('You cannot change the team size during a match.');
       const n = m.n === 2 ? 2 : 3;
@@ -638,13 +643,15 @@ export class Room extends DurableObject {
     if (m.t === 'start') {
       if (!isLeader) return err('Only the leader can start the match.');
       if (phase !== 'lobby') return err('The match has already started.');
+      if (meta.mode === 'duel' && ps.length !== 2) return err('A 1v1 needs exactly 2 players. Wait until your opponent has joined.');
+      const waitMs = meta.mode === 'duel' ? 90000 : 25000;                 // the 1v1 map is a big download: give both players more time to load it
       const seed = crypto.getRandomValues(new Uint32Array(1))[0];
-      meta.phase = 'starting'; meta.seed = seed; meta.startDeadline = now + 25000; meta.ev = undefined; meta.absent = {};
+      meta.phase = 'starting'; meta.seed = seed; meta.startDeadline = now + waitMs; meta.ev = undefined; meta.absent = {};
       meta.matchId = (meta.matchId || 0) + 1;
       for (const p of ps) { const at = p.a; at.ready = false; p.ws.serializeAttachment(at); }
       await this.saveMeta();
-      this.broadcast({ t: 'start', seed, teamSize: meta.teamSize, matchId: meta.matchId, roster: ps.map((p) => ({ id: p.a.id, name: p.a.name })) });
-      await this.ctx.storage.setAlarm(now + 25000);   // if somebody never reports ready, go anyway
+      this.broadcast({ t: 'start', seed, teamSize: meta.teamSize, mode: meta.mode || 'tbr', matchId: meta.matchId, roster: ps.map((p) => ({ id: p.a.id, name: p.a.name })) });
+      await this.ctx.storage.setAlarm(now + Math.min(waitMs, 25000));   // if somebody never reports ready, go anyway (checked again every 25 s until the deadline)
       return;
     }
     if (m.t === 'ready') {
@@ -773,7 +780,7 @@ export class Room extends DurableObject {
       await this.destroy(); return;
     }
     if (dropped || expired) await this.afterLeave(); else await this.report();
-    if (this.meta && (this.ctx.getWebSockets().length > 0 || this.absentEntries(this.meta).length > 0)) await this.ctx.storage.setAlarm(Date.now() + ((meta.phase === 'starting') ? 25000 : 30000));
+    if (this.meta && (this.ctx.getWebSockets().length > 0 || this.absentEntries(this.meta).length > 0)) await this.ctx.storage.setAlarm(Date.now() + ((meta.phase === 'starting') ? Math.max(1000, Math.min(25000, (meta.startDeadline || 0) - Date.now())) : 30000));
   }
 }
 
@@ -814,7 +821,9 @@ export default {
       const code = (url.searchParams.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
       const size = url.searchParams.get('size') === '2' ? 2 : 3;
       if (!create && code.length < 4) return rejectSocket(CLOSE.NOROOM, 'Enter the room code.');
-      const auth = await control().authorize(create, code, size, url.searchParams.get('host') || '', url.searchParams.get('rejoin') !== null);
+      const mode = url.searchParams.get('mode') === 'duel' ? 'duel' : 'tbr';                 // what kind of room to create
+      const want = url.searchParams.get('want') === 'duel' ? 'duel' : (url.searchParams.get('want') === 'tbr' ? 'tbr' : '');   // what kind of room the joining player expects
+      const auth = await control().authorize(create, code, size, url.searchParams.get('host') || '', url.searchParams.get('rejoin') !== null, mode, want);
       if (!auth.ok) { statusCache.at = 0; return rejectSocket(auth.close, auth.error); }
       const stub = env.ROOM.get(env.ROOM.idFromName(auth.code));
       const u = new URL(request.url);
@@ -822,7 +831,7 @@ export default {
       u.searchParams.set('code', auth.code);
       u.searchParams.set('name', url.searchParams.get('name') || '');
       if (url.searchParams.get('rejoin') !== null) { u.searchParams.set('rejoin', url.searchParams.get('rejoin')); u.searchParams.set('tok', url.searchParams.get('tok') || ''); }
-      if (auth.create) { u.searchParams.set('create', '1'); u.searchParams.set('size', String(auth.size)); }
+      if (auth.create) { u.searchParams.set('create', '1'); u.searchParams.set('size', String(auth.size)); u.searchParams.set('mode', auth.mode || 'tbr'); }
       return stub.fetch(new Request(u.toString(), request));
     }
 
